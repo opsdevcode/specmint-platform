@@ -4,4 +4,5 @@ recursive-include schemas *.json
 recursive-include specification *
 recursive-include src *.py
 prune tools
+prune tests
 global-exclude tools/cue

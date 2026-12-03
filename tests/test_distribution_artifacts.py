@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 from types import ModuleType
@@ -35,8 +36,31 @@ def built_wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return wheels[0]
 
 
+@pytest.fixture(scope="module")
+def built_sdist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    outdir = tmp_path_factory.mktemp("sdist")
+    subprocess.run(
+        [sys.executable, "-m", "build", "--sdist", "--outdir", str(outdir), str(REPO_ROOT)],
+        check=True,
+        capture_output=True,
+    )
+    sdists = list(outdir.glob("*.tar.gz"))
+    assert len(sdists) == 1
+    return sdists[0]
+
+
 def test_built_wheel_contains_no_test_identity_material(built_wheel: Path) -> None:
     assert _scanner().scan_path(built_wheel) == []
+
+
+def test_built_sdist_contains_no_test_identity_material(built_sdist: Path) -> None:
+    assert _scanner().scan_path(built_sdist) == []
+
+
+def test_built_sdist_ships_no_test_tree(built_sdist: Path) -> None:
+    with tarfile.open(built_sdist) as archive:
+        names = archive.getnames()
+    assert not [name for name in names if "/tests/" in name]
 
 
 def test_scanner_flags_planted_test_symbol(tmp_path: Path) -> None:
