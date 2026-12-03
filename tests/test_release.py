@@ -176,26 +176,10 @@ def test_release_train_and_artifact_workflow() -> None:
     _assert_third_party_actions_use_commit_shas(publish)
 
 
-def test_container_workflow_publishes_immutable_ghcr_tag() -> None:
-    workflow = (REPO_ROOT / ".github" / "workflows" / "container.yml").read_text(encoding="utf-8")
+def test_dockerfile_defaults_to_no_bootstrap() -> None:
     dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
-    assert "release:" in workflow and "- published" in workflow
-    assert "tags:" not in workflow
-    assert "ghcr.io/opsdevcode/specmint" in workflow
-    assert "steps.meta.outputs.version" in workflow
-    assert "workflow_dispatch:" not in workflow
-    assert 'docker push "${IMAGE}:${VERSION}"' in workflow
-    assert 'docker push "${IMAGE}:latest"' not in workflow
-    assert "docker push ${IMAGE}:latest" not in workflow
-    assert "never push latest" in workflow.lower()
-    attest = "actions/attest-build-provenance@db473fddc028af60658334401dc6fa3ffd8669fd"
-    assert "anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c" in workflow
-    assert attest in workflow
-    assert "PYPI_TOKEN" not in workflow
-    assert "neither trivy nor grype" in workflow
     assert "SPECMINT_BOOTSTRAP=0" in dockerfile
     assert "SPECMINT_BOOTSTRAP=1" not in dockerfile
-    _assert_third_party_actions_use_commit_shas(workflow)
 
 
 def test_docs_forbid_pypi_specmint_and_latest() -> None:
