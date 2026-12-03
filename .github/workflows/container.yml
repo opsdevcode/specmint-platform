@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   ghcr:
-    if: github.event.release.prerelease == true
+    # Publication is suspended pending review. Remove this guard only with an approved change.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
