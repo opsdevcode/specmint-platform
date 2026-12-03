@@ -145,7 +145,6 @@ def first_release_tag(*, service_version: str) -> str:
 
 
 def render_release_notes(service_version: str) -> str:
-    image_tag = ghcr_tag_for_service_version(service_version)
     return (
         f"SpecMint {service_version}\n"
         "\n"
@@ -180,6 +179,6 @@ def render_release_notes(service_version: str) -> str:
         "- public core extract; hosted service private\n"
         "- no policy-engine evaluation\n"
         "- fake providers in the default distribution\n"
-        f"- GHCR tag {image_tag} (no latest) from the container workflow\n"
+        "- hosted GHCR image publication is suspended; no hosted image or latest tag\n"
         "- not published to the PyPI project specmint\n"
     )

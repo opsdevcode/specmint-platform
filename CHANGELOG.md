@@ -11,8 +11,11 @@ Release-recovery alpha for the public SpecMint Platform preview.
   bootstrap that requires an explicitly configured fixture identity secret.
 - Keeps protected platform bootstrap opt-in and preserves the fake-provider,
   no-`mint apply`, no-live-mutation boundary.
-- The next automated alpha release will rerun the artifact and GHCR pipelines
-  under a Release Please-generated immutable tag.
+- Hosted GHCR container publication is suspended: the `container.yml`
+  workflow is removed. Future alpha releases publish Python artifacts
+  (sdist, wheel, checksums, SBOM, attestations) to the GitHub prerelease only.
+- Does not withdraw, retag, or alter previously published GHCR images for
+  earlier alpha tags.
 - Retains `v0.1.0-alpha.2` unchanged as an incomplete prerelease; its
   GitHub Release contains source archives only and no GHCR image was pushed.
 

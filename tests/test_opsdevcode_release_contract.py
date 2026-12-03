@@ -26,3 +26,5 @@ def test_opsdevcode_release_contract() -> None:
     if data["profile"] == "mint-platform":
         assert data["canonical"] == "github-release"
         assert data["downstream"]["ghcr"]["role"] == "mirror"
+        assert "suspended" in data["notes"]
+        assert "pushes no GHCR image" in data["notes"]
