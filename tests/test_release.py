@@ -121,8 +121,8 @@ def test_release_notes_name_contracts_not_caller_cue() -> None:
     assert "application/cue" not in notes
     assert "mint apply is absent" in notes
     assert "not production-ready" in notes
-    expected_ghcr = ghcr_tag_for_service_version(current)
-    assert f"GHCR tag {expected_ghcr} (no latest)" in notes
+    assert "hosted GHCR image publication is suspended" in notes
+    assert "GHCR tag" not in notes
     assert "not published to the PyPI project specmint" in notes
 
 
