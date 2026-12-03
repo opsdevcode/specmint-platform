@@ -25,23 +25,10 @@ class PlatformRuntime:
 
 def load_platform_runtime(
     environ: Mapping[str, str] | None = None,
-    *,
-    for_tests: bool = False,
 ) -> PlatformRuntime:
     env = dict(os.environ if environ is None else environ)
     environment = str(env.get("SPECMINT_ENV", "development")).strip().lower() or "development"
     fixture_flag = _truthy(env.get("SPECMINT_FIXTURE_IDENTITY", ""))
-    if for_tests:
-        secret = env.get("SPECMINT_FIXTURE_IDENTITY_SECRET", "specmint-test-fixture-secret-v0")
-        verifier: IdentityVerifier | None = FixtureIdentityProvider.for_tests(
-            secret=secret.encode("utf-8"),
-            allow_self_approve=_truthy(env.get("SPECMINT_ALLOW_SELF_APPROVE", "1")),
-        )
-        return PlatformRuntime(
-            environment="test",
-            fixture_identity_enabled=True,
-            identity_verifier=verifier,
-        )
     if environment in PRODUCTION_ENVS and fixture_flag:
         raise ValueError(
             "refuse FixtureIdentityProvider when SPECMINT_ENV is production; "

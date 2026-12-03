@@ -127,3 +127,15 @@ def test_app_import_does_not_enable_live_github() -> None:
     from opsdevcode_specmint.platform.http import platform_service
 
     assert type(platform_service().provider).__name__ == "FakeGithubProvider"
+
+
+def test_unconfigured_platform_service_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, client: TestClient
+) -> None:
+    from opsdevcode_specmint.platform import http
+
+    monkeypatch.setattr(http, "_SERVICE", None)
+    response = client.get("/api/platform/v0/plans", headers={"Authorization": "Bearer test-token"})
+    assert response.status_code == 503
+    assert response.json()["code"] == "PLATFORM_UNCONFIGURED"
+    assert client.get("/healthz").status_code == 200

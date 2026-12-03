@@ -101,7 +101,7 @@ def issue_fixture_token(
     from opsdevcode_specmint.platform.authn import FixtureIdentityProvider
     from opsdevcode_specmint.platform.identity import parse_caller
 
-    provider = FixtureIdentityProvider.for_tests(secret=secret.encode("utf-8"))
+    provider = FixtureIdentityProvider.for_local_dev(secret=secret.encode("utf-8"))
     caller = parse_caller(
         {
             "tenant": tenant,

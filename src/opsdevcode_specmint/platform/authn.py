@@ -8,7 +8,7 @@ import hmac
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal, Protocol
+from typing import Any, Protocol
 
 from opsdevcode_specmint.platform.errors import refuse
 from opsdevcode_specmint.platform.identity import CallerIdentity, parse_caller
@@ -21,7 +21,6 @@ ROLE_EXECUTOR = "executor"
 _PRIVILEGED = frozenset({ROLE_OWNER, ROLE_EXECUTOR})
 _CLIENT_AUTHORITY_KEYS = frozenset({"roles", "grants", "entitlements", "capabilities", "authority"})
 _GENERIC_AUTH_DETAIL = "authentication failed; present a valid Authorization Bearer token"
-FixtureMode = Literal["test", "local_dev"]
 
 
 class IdentityVerifier(Protocol):
@@ -30,27 +29,10 @@ class IdentityVerifier(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class FixtureIdentityProvider:
-    """Non-production HMAC fixture tokens. Never enable under SPECMINT_ENV=production."""
+    """Local-development HMAC fixture tokens. Refused under SPECMINT_ENV=production."""
 
     secret: bytes
-    mode: FixtureMode
     allow_self_approve: bool = False
-    allow_legacy_test_token: bool = False
-
-    @classmethod
-    def for_tests(
-        cls,
-        *,
-        secret: bytes = b"specmint-test-fixture-secret-v0",
-        allow_self_approve: bool = True,
-        allow_legacy_test_token: bool = True,
-    ) -> FixtureIdentityProvider:
-        return cls(
-            secret=secret,
-            mode="test",
-            allow_self_approve=allow_self_approve,
-            allow_legacy_test_token=allow_legacy_test_token,
-        )
 
     @classmethod
     def for_local_dev(
@@ -61,28 +43,12 @@ class FixtureIdentityProvider:
     ) -> FixtureIdentityProvider:
         if not secret:
             raise ValueError("set SPECMINT_FIXTURE_IDENTITY_SECRET for local fixture identity")
-        return cls(
-            secret=secret,
-            mode="local_dev",
-            allow_self_approve=allow_self_approve,
-            allow_legacy_test_token=False,
-        )
+        return cls(secret=secret, allow_self_approve=allow_self_approve)
 
     def verify_bearer(self, token: str) -> CallerIdentity:
         stripped = token.strip()
         if not stripped:
             raise refuse("PLATFORM_IDENTITY", _GENERIC_AUTH_DETAIL)
-        if stripped == "test-token":
-            if not self.allow_legacy_test_token or self.mode != "test":
-                raise refuse("PLATFORM_IDENTITY", _GENERIC_AUTH_DETAIL)
-            return parse_caller(
-                {
-                    "tenant": "acme",
-                    "organization": "acme",
-                    "subject": "tester",
-                    "roles": ["owner"],
-                }
-            )
         if stripped.startswith("smint."):
             return _verify_signed(stripped, secret=self.secret)
         raise refuse("PLATFORM_IDENTITY", _GENERIC_AUTH_DETAIL)
@@ -90,7 +56,7 @@ class FixtureIdentityProvider:
     def issue_token(self, caller: CallerIdentity, *, ttl_seconds: int = 3600) -> str:
         payload = {
             "aud": "specmint-platform-v0",
-            "iss": f"specmint-fixture/{self.mode}",
+            "iss": "specmint-fixture/local_dev",
             "tenant": caller.tenant,
             "organization": caller.organization,
             "subject": caller.subject,
