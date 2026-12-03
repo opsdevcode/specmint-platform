@@ -32,9 +32,10 @@ COPY src /app/src
 COPY cue /app/cue
 COPY migrations /app/migrations
 
-ENV SPECMINT_ENV=development \
+ENV SPECMINT_ENV=production \
     SPECMINT_BOOTSTRAP=0 \
-    SPECMINT_ALLOW_MEMORY_STORE=1
+    SPECMINT_ALLOW_MEMORY_STORE=0 \
+    SPECMINT_FIXTURE_IDENTITY=0
 
 RUN pip install --no-cache-dir --upgrade pip==25.1.1 \
     && pip install --no-cache-dir "/app[durable]" \

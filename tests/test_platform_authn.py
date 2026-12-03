@@ -5,10 +5,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.identity_support import TestIdentityVerifier
 
 from opsdevcode_specmint.main import app
 from opsdevcode_specmint.platform.authn import (
-    FixtureIdentityProvider,
     ensure_approval_authority,
     ensure_approval_not_expired,
     ensure_execution_authority,
@@ -24,7 +24,7 @@ from opsdevcode_specmint.platform.service import PlatformService
 
 
 def test_fixture_identity_fail_closed() -> None:
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     with pytest.raises(PlatformProblem) as exc:
         provider.verify_bearer("not-a-real-token")
     assert exc.value.code == "PLATFORM_IDENTITY"
@@ -32,20 +32,20 @@ def test_fixture_identity_fail_closed() -> None:
 
 
 def test_extract_caller_requires_bearer() -> None:
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     with pytest.raises(PlatformProblem) as exc:
         extract_caller(authorization=None, body={"caller": {"tenant": "acme"}}, verifier=provider)
     assert exc.value.code == "PLATFORM_IDENTITY"
 
 
 def test_extract_caller_bearer_test_token() -> None:
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     caller = extract_caller(authorization="Bearer test-token", body={}, verifier=provider)
     assert caller.tenant == "acme"
 
 
 def test_body_roles_rejected_even_with_bearer() -> None:
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     with pytest.raises(PlatformProblem) as exc:
         extract_caller(
             authorization="Bearer test-token",
@@ -56,7 +56,7 @@ def test_body_roles_rejected_even_with_bearer() -> None:
 
 
 def test_asserted_caller_mismatch_rejected() -> None:
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     with pytest.raises(PlatformProblem) as exc:
         extract_caller(
             authorization="Bearer test-token",
@@ -67,7 +67,7 @@ def test_asserted_caller_mismatch_rejected() -> None:
 
 
 def test_asserted_caller_nested_roles_rejected() -> None:
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     with pytest.raises(PlatformProblem) as exc:
         extract_caller(
             authorization="Bearer test-token",
@@ -155,7 +155,7 @@ def _auth_headers(token: str) -> dict[str, str]:
 
 def test_http_body_cannot_impersonate_or_escalate() -> None:
     client = TestClient(app)
-    victim = FixtureIdentityProvider.for_tests().issue_token(
+    victim = TestIdentityVerifier().issue_token(
         parse_caller(
             {
                 "tenant": "acme",
@@ -206,7 +206,7 @@ def test_http_body_only_auth_fails() -> None:
 
 def test_http_body_cannot_approve_as_another_subject() -> None:
     client = TestClient(app)
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     planner = provider.issue_token(
         parse_caller(
             {"tenant": "acme", "organization": "acme", "subject": "planner", "roles": ["owner"]}
@@ -265,7 +265,7 @@ def test_http_missing_bearer_cannot_run_or_verify() -> None:
         assert response.json()["code"] == "PLATFORM_IDENTITY"
 
     client = TestClient(app)
-    provider = FixtureIdentityProvider.for_tests()
+    provider = TestIdentityVerifier()
     acme = provider.issue_token(
         parse_caller({"tenant": "acme", "organization": "acme", "subject": "a", "roles": ["owner"]})
     )

@@ -25,8 +25,8 @@
 - Local labs: set `SPECMINT_FIXTURE_IDENTITY=1` and a unique
   `SPECMINT_FIXTURE_IDENTITY_SECRET`, then issue tokens with
   `FixtureIdentityProvider.issue_token` (or `smint.*` tokens from integration harnesses).
-- `Bearer test-token` works only in test/runtime modes that enable
-  `FixtureIdentityProvider.for_tests()` — not for production bootstrap.
+- Unit tests may use an injected test verifier (`tests/identity_support.py`). The
+  distributable has no bearer shortcut, so no default token authenticates.
 - Cross-process Repave tests: export matching `SPECMINT_TEST_FIXTURE_SECRET` on the
   Repave side; see `docs/platform/cross-process-private-preview.md`.
 

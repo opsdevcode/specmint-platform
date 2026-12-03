@@ -12,7 +12,6 @@ from opsdevcode_specmint.mint.compile import compile_mint
 from opsdevcode_specmint.mint.errors import MintError
 from opsdevcode_specmint.mint.project import check_lockfile, discover_manifest, load_manifest
 from opsdevcode_specmint.platform.authn import (
-    FixtureIdentityProvider,
     IdentityVerifier,
     ensure_approval_authority,
     ensure_approval_not_expired,
@@ -86,7 +85,12 @@ class PlatformService:
     manifests: tuple[CapabilityManifest, ...] = ()
 
     @classmethod
-    def in_memory(cls, *, grants: frozenset[tuple[str, str]] | None = None) -> PlatformService:
+    def in_memory(
+        cls,
+        *,
+        grants: frozenset[tuple[str, str]] | None = None,
+        identity_verifier: IdentityVerifier | None = None,
+    ) -> PlatformService:
         authorizer = StaticAuthorizer(
             grants=grants
             or frozenset(
@@ -115,7 +119,7 @@ class PlatformService:
             authorizer=authorizer,
             registry=CapabilityRegistry(builtin_descriptors(), authorizer=authorizer),
             provider=FakeGithubProvider(),
-            identity_verifier=FixtureIdentityProvider.for_tests(allow_self_approve=True),
+            identity_verifier=identity_verifier,
             allow_self_approve=True,
             object_store=MemoryObjectStore(),
         )

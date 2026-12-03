@@ -6,8 +6,9 @@ roles come from a verified token; the JSON body cannot establish authority.
 ## Current surface (fixture)
 
 - Protected routes require `Authorization: Bearer <token>`.
-- `FixtureIdentityProvider` validates `smint.<payload>.<hmac>` fixture tokens and
-  (in test mode only) the legacy `test-token` shortcut.
+- `FixtureIdentityProvider` validates `smint.<payload>.<hmac>` local-development tokens.
+  The distributable contains no built-in verifier, secret, or bearer shortcut. Until a
+  production verifier is configured, platform routes return `PLATFORM_UNCONFIGURED` (503).
 - `extract_caller` rejects client-supplied authority fields (`roles`, `grants`,
   `entitlements`, `capabilities`, `authority`) on the body or nested `caller`.
 - Optional `caller` on the body may assert `tenant`, `organization`, and `subject` but
@@ -15,7 +16,8 @@ roles come from a verified token; the JSON body cannot establish authority.
 - Enable fixtures with `SPECMINT_FIXTURE_IDENTITY=1` and a non-default
   `SPECMINT_FIXTURE_IDENTITY_SECRET`. Production (`SPECMINT_ENV=production`) refuses
   fixture identity.
-- Tests use `FixtureIdentityProvider.for_tests()`; operators must not enable fixtures in
+- Unit tests inject a verifier from `tests/identity_support.py`. That module is not
+  shipped in the wheel or the container image. Operators must not enable fixtures in
   production.
 
 ## Roles

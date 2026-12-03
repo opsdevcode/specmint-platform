@@ -92,3 +92,49 @@ jobs:
           SPECMINT_FIXTURE_IDENTITY_SECRET: ci-fixture-secret-not-for-production-v0
           SPECMINT_ALLOW_SELF_APPROVE: "0"
         run: python -m pytest -q -m integration --strict-markers
+
+  distribution-artifacts:
+    name: Distribution artifact scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      - name: Build wheel
+        run: |
+          python -m pip install --no-cache-dir "build==1.2.2"
+          python -m build --sdist --wheel --outdir dist
+      - name: Scan wheel and sdist for test identity material
+        run: python scripts/scan_distribution_artifacts.py dist/*.whl dist/*.tar.gz
+      - name: Build container image
+        run: docker build -t specmint:artifact-scan .
+      - name: Scan container filesystem for test identity material
+        run: |
+          set -euo pipefail
+          cid="$(docker create specmint:artifact-scan)"
+          trap 'docker rm -f "${cid}" >/dev/null 2>&1 || true' EXIT
+          docker export "${cid}" -o rootfs.tar
+          python scripts/scan_distribution_artifacts.py rootfs.tar
+      - name: Hosted image refuses platform calls without bootstrap
+        run: |
+          set -euo pipefail
+          cid="$(docker run -d --rm -p 127.0.0.1:18081:8080 specmint:artifact-scan)"
+          trap 'docker stop "${cid}" >/dev/null 2>&1 || true' EXIT
+          for _ in $(seq 1 30); do
+            curl -sf "http://127.0.0.1:18081/healthz" >/dev/null && break
+            sleep 2
+          done
+          curl -sf "http://127.0.0.1:18081/healthz" >/dev/null
+          code="$(curl -s -o /tmp/platform-plans.json -w '%{http_code}' \
+            -H 'Authorization: Bearer probe' "http://127.0.0.1:18081/api/platform/v0/plans")"
+          test "${code}" = "503"
+          grep -q 'PLATFORM_UNCONFIGURED' /tmp/platform-plans.json
+      - name: Hosted image fails closed on bootstrap without production configuration
+        run: |
+          set -euo pipefail
+          if docker run --rm -e SPECMINT_BOOTSTRAP=1 specmint:artifact-scan \
+            python -c "import opsdevcode_specmint.platform.http"; then
+            echo "bootstrap without production configuration unexpectedly succeeded" >&2
+            exit 1
+          fi
